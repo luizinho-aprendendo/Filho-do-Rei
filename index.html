@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Você é um amigo de verdade?</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Nunito:wght@500;700;800&display=swap');
+
+  :root {
+    --paper: #fbfdff;
+    --line: #cfe0f5;
+    --ink: #17336b;
+    --pen: #2456d6;
+    --red: #e0364f;
+    --marker: #ffe45c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    font-family: Nunito, system-ui, sans-serif;
+    color: var(--ink);
+    background: #2456d6;
+  }
+  main {
+    width: 100%;
+    max-width: 520px;
+    padding: 32px 22px 32px 48px;
+    border-radius: 6px 18px 18px 6px;
+    background:
+      linear-gradient(90deg, transparent 30px, var(--red) 30px, var(--red) 32px, transparent 32px),
+      repeating-linear-gradient(var(--paper) 0 31px, var(--line) 31px 32px);
+    box-shadow: 8px 10px 0 #112a63;
+  }
+  h1, h2 { font-family: 'Gochi Hand', cursive; font-weight: 400; line-height: 1.2; }
+  h1 { font-size: 2.1rem; margin-bottom: 22px; }
+  h2 { font-size: 1.7rem; margin-bottom: 22px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  input, button {
+    width: 100%;
+    font: 700 1rem Nunito, system-ui, sans-serif;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--ink);
+  }
+  input { background: #fff; text-align: center; letter-spacing: 4px; margin-bottom: 14px; }
+  button { background: #fff; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
+  button:hover { background: var(--marker); }
+  button:active { transform: translate(3px, 3px); box-shadow: none; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+  .primary { background: var(--marker); }
+
+  .row { display: flex; gap: 14px; }
+  #options { display: grid; gap: 14px; }
+  #options button { text-align: left; }
+  #progress { font-weight: 800; color: var(--pen); margin-bottom: 8px; }
+
+  .video {
+    width: 100%;
+    max-width: 325px;
+    aspect-ratio: 9 / 16;
+    margin: 0 auto 12px;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .video iframe { width: 100%; height: 100%; border: 0; }
+  .fallback { display: block; text-align: center; color: var(--pen); font-weight: 700; margin-bottom: 22px; }
+  .final-text { font-family: 'Gochi Hand', cursive; font-size: 1.6rem; text-align: center; line-height: 1.35; }
+
+  #fail {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    background: var(--red);
+    color: #fff;
+    text-align: center;
+  }
+  #fail.active { display: flex; }
+  #fail p {
+    font-family: 'Gochi Hand', cursive;
+    font-size: clamp(2.4rem, 10vw, 4.8rem);
+    line-height: 1.15;
+    max-width: 800px;
+    animation: shake .5s 2;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-12px) rotate(-2deg); }
+    75% { transform: translateX(12px) rotate(2deg); }
+  }
+  @media (prefers-reduced-motion: reduce) { #fail p { animation: none; } }
+</style>
+</head>
+<body>
+
+<main>
+  <section id="login" class="screen active">
+    <h1>Área secreta 🔒</h1>
+    <h2>A senha é a mesma do seu telefone</h2>
+    <input id="password" type="password" inputmode="numeric" autocomplete="off" aria-label="Senha" placeholder="••••••">
+    <button class="primary" id="enter">Entrar</button>
+  </section>
+
+  <section id="intro" class="screen">
+    <h1>Você quer fazer um quiz para saber se você é um amigo de verdade?</h1>
+    <div class="row">
+      <button class="primary" id="yes">Sim</button>
+      <button id="no">Não</button>
+    </div>
+  </section>
+
+  <section id="bye" class="screen">
+    <h1>Tudo bem... fica para a próxima. 👋</h1>
+  </section>
+
+  <section id="quiz" class="screen">
+    <p id="progress"></p>
+    <h2 id="question"></h2>
+    <div id="options"></div>
+  </section>
+
+  <section id="win" class="screen">
+    <h1>Acertou tudo! 🎉</h1>
+    <div class="video" id="video"></div>
+    <a class="fallback" href="https://www.tiktok.com/@filhodorei_010/video/7724577296190868742?lang=pt-BR" target="_blank" rel="noopener">O vídeo não abriu? Assista no TikTok</a>
+    <p class="final-text">Olá, meu amigo. Você me conhece! nunca fui fã de fazer coisas assim... Mas, você é uma exceção.</p>
+  </section>
+</main>
+
+<div id="fail" role="alert">
+  <p>Você tem certeza que é o Enzo Faria Lourenço? Você é medíocre.</p>
+</div>
+
+<script>
+  const questions = [
+    { q: "Em 2015 quando nos conhecemos, qual foi a primeira coisa que você disse para mim?",
+      o: ["Não disse nada.", "Quem é você? Você gosta de futebol?", "Então você é o Luizinho?"], c: 2 },
+    { q: "Quando foi a primeira vez que nos vimos fora do colégio?",
+      o: ["2016 na corrida de fraldinha.", "2017 passeio do colégio pra turma da mônica.", "2018 carreta furacão+festa do pijama no colégio."], c: 1 },
+    { q: "Qual foi o primeiro apelido que te dei ao salvar seu contato no WhatsApp?",
+      o: ["Enzo Daran.", "Enzo Down.", "Enzo Lixo."], c: 0 },
+    { q: "Qual foi a primeira briga que tivemos?",
+      o: ["2016 quando você zombou do meu brinquedo na sexta feira dia do brinquedo.", "2017 quando você sofreu aquele acidente e bateu a testa na quadra e eu dei risada de você.", "2018 quando não nos davamos bem nas aulas de educação fisica."], c: 0 },
+    { q: "Qual foi o primeiro jogo online que jogamos juntos?",
+      o: ["Stumble Guys.", "Rocket League.", "Um jogo qualquer do Friv."], c: 2 },
+    { q: "Qual foi o meme característico da nossa amizade?",
+      o: ["Daran? que Daran?", "Geladeira cheia de Wi-fi.", "Que pena do Neymar."], c: 1 },
+    { q: "Quantos pontos juntos nós dois fizemos no jogo Populus x Anglo 2024?",
+      o: ["20 pontos.", "17 pontos.", "15 pontos."], c: 2 },
+    { q: "Em 2017, Você havia feito uma pergunta para mim. \"Qual a sua religião?\" Qual foi a minha resposta?",
+      o: ["Eu sou Evangélico.", "Eu sou católico.", "Eu não tenho uma religião."], c: 0 },
+    { q: "O que comiamos no Dom Bosco? (Desta vez só terá duas alternativas)",
+      o: ["segunda até quinta arroz e feijão e na sexta macarrão.", "segunda até quarta arroz feijão, quinta e sexta macarrão com almondega."], c: 0 },
+    { q: "Qual foi a primeira mentira que eu te contei?",
+      o: ["Eu carreguei o Luquinhas no interclasse.", "Eu vejo po#########.", "Meu pai é o Pelé."], c: 2 }
+  ];
+
+  const $ = id => document.getElementById(id);
+  let current = 0;
+  let locked = false;
+
+  function show(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+    window.scrollTo(0, 0);
+  }
+
+  function checkPassword() {
+    if ($("password").value.trim() === "040410") {
+      show("intro");
+    } else {
+      alert("Senha errada! Tente de novo.");
+      $("password").value = "";
+      $("password").focus();
+    }
+  }
+
+  function renderQuestion() {
+    const item = questions[current];
+    $("progress").textContent = `Pergunta ${current + 1} de ${questions.length}`;
+    $("question").textContent = item.q;
+    $("options").replaceChildren(...item.o.map((text, i) => {
+      const button = document.createElement("button");
+      button.textContent = `${"abc"[i]}) ${text}`;
+      button.addEventListener("click", () => answer(i));
+      return button;
+    }));
+  }
+
+  function answer(i) {
+    if (locked) return;
+    if (i !== questions[current].c) return fail();
+    current++;
+    if (current < questions.length) {
+      renderQuestion();
+    } else {
+      win();
+    }
+  }
+
+  function fail() {
+    locked = true;
+    $("fail").classList.add("active");
+    setTimeout(() => {
+      current = 0;
+      locked = false;
+      $("password").value = "";
+      $("fail").classList.remove("active");
+      show("login");
+    }, 4000);
+  }
+
+  function win() {
+    const frame = document.createElement("iframe");
+    frame.src = "https://www.tiktok.com/player/v1/7724577296190868742?rel=0";
+    frame.title = "Vídeo do TikTok";
+    frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+    frame.allowFullscreen = true;
+    $("video").replaceChildren(frame);
+    show("win");
+  }
+
+  $("enter").addEventListener("click", checkPassword);
+  $("password").addEventListener("keydown", e => { if (e.key === "Enter") checkPassword(); });
+  $("yes").addEventListener("click", () => { current = 0; renderQuestion(); show("quiz"); });
+  $("no").addEventListener("click", () => show("bye"));
+</script>
+</body>
+</html>
